@@ -1,0 +1,25 @@
+version: 1
+name: langgraph-agent-demo
+workspace: .
+knowledge_file: knowledge.yaml
+# Plans nằm trên hub https://agents.omelet.tech (dự án langgraph-agent-demo); plans/ chỉ là bản sao chỉ đọc.
+hub:
+  project: langgraph-agent-demo
+repos:
+  - name: langgraph-agent-demo-harness
+    path: .
+    role: >-
+      Harness riêng của cụm: bản đồ, seam, nơi deploy, chỉ dẫn và system của agent, plan và quyết định cho demo
+      LangGraph trên AG-UI. Không chứa code của demo.
+    present: true
+    origin: https://github.com/maycuatroi1/langgraph-agent-demo-harness.git
+    default_branch: main
+  - name: langgraph-agent-demo
+    path: ../langgraph-agent-demo
+    role: >-
+      Code của demo: agent/ (Python, FastAPI, LangGraph, ag-ui-langgraph, model Qwen qua OpenRouter) và web/
+      (Next.js, CopilotKit, @ag-ui/langgraph), cùng Dockerfile và docker-compose.yml mà Dokploy deploy. Sở hữu các
+      endpoint AG-UI và giao diện.
+    present: true
+    origin: https://github.com/maycuatroi1/langgraph-agent-demo.git
+    default_branch: main

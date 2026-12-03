@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Local evo-agents runtime and isolated validation environments
+.evo/
+.evo-run/
+.venv/
+
+# Harness-engineering local state
+state/
+proposals/
+
+# Local skill usage counters, not the shareable skill definitions
+.agents/skills/.learned/
+.claude/skills/.learned/
+.claude/settings.local.json

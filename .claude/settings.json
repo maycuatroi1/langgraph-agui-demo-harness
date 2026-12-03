@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "evo-hub@evo-agents": true,
+    "evo-kg@evo-agents": true
+  },
+  "extraKnownMarketplaces": {
+    "evo-agents": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/maycuatroi1/evo-agents.git"
+      }
+    }
+  }
+}

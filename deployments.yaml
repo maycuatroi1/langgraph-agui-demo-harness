@@ -1,0 +1,27 @@
+# Nơi demo chạy. File này là nguồn duy nhất; script và README đọc từ đây, không hardcode URL.
+# Một hệ thống một tenant nên không có khối tenants.
+version: 1
+config_version: "2026-12-03.1"   # tăng mỗi lần sửa
+
+environments:
+  - production
+
+deployments:
+  - deployment_id: dep_lgd_web_prod
+    product: langgraph-agent-demo
+    tenant_id: null
+    environment: production
+    deployment_kind: shared
+    web_url: null                  # điền khi Dokploy cấp domain (bước deploy của plan)
+    api_url: null                  # endpoint AG-UI của agent/, cùng host hoặc host riêng
+    auth_url: null
+    capabilities: [agentic_chat, backend_tool_rendering, human_in_the_loop, shared_state, agentic_generative_ui]
+    status: provisioning           # active | provisioning | suspended | retired
+    aliases: [demo, prod]
+    platform:
+      kind: dokploy
+      panel: https://dokploy.omelet.tech
+      project: langgraph-agent-demo
+      environment: production
+      compose_id: null             # điền sau khi tạo compose
+      source: github maycuatroi1/langgraph-agent-demo, nhánh main, autoDeploy

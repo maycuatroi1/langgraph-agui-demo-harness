@@ -1,0 +1,67 @@
+# Nguồn knowledge graph cho evo-agents (https://github.com/maycuatroi1/evo-agents), dự án kg langgraph-agent-demo.
+# Dựng: evo-agents kg sync --build   Trạng thái: evo-agents kg status   Agent đọc qua plugin evo-kg (MCP).
+# Corpus và graph nằm ở ~/.evo/kg/langgraph-agent-demo/, không bao giờ nằm trong repo này.
+version: 1
+project: langgraph-agent-demo
+policy:
+  levels: [public, internal, customer, secret]
+  locations: [any]
+  sinks:
+    - id: claude-code@anthropic
+      kind: agent-session
+      clearance: {level: internal}
+    - id: codex@openai
+      kind: agent-session
+      clearance: {level: internal}
+    - id: cli
+      kind: cli
+      clearance: {level: internal}
+    - id: evo-hub
+      kind: hub
+      clearance: {level: internal}
+  memo: per-project
+sources:
+  - id: harness
+    connector: harness
+    refresh: 1h
+    assets: false
+    include:
+      - AGENTS.md
+      - CLAUDE.md
+      - CLUSTER.md
+      - README.md
+      - harness.yaml
+      - knowledge.yaml
+      - contracts.yaml
+      - deployments.yaml
+      - docs/*.md
+      - agents/*.md
+      - agents/*.yaml
+      - principles/*.md
+      - plans/*/*.yaml
+    exclude:
+      - '*.env'
+      - '*.env.*'
+      - '*credentials*'
+      - '*secrets*'
+      - '*/.agents/*'
+      - '*/.claude/*'
+      - '*/.evo/*'
+      - '*/.evo-run/*'
+    label: {level: internal, integrity: U}
+  # Code của demo đọc main trên GitHub (fetch trước mỗi lượt sync), không đọc checkout.
+  - id: app
+    connector: git
+    refresh: 1h
+    repo: langgraph-agent-demo
+    ref: origin/main
+    fetch: true
+    assets: false
+    exclude:
+      - 'pnpm-lock.yaml'
+      - 'uv.lock'
+      - '**/node_modules/**'
+      - '**/.next/**'
+      - '*.env'
+      - '*.env.*'
+    label: {level: internal, integrity: U}

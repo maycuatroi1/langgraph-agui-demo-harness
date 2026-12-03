@@ -1,0 +1,32 @@
+name: Harness Validate
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Follows the tag nightly of evo-agents (PyPI name evo-ak, command evo-agents): the newest commit of main.
+      # To lock this harness, pin a release here instead, "evo-ak==<version>"; only an edit of this line moves it.
+      - name: Install evo-agents
+        run: python -m pip install "evo-ak @ git+https://github.com/maycuatroi1/evo-agents@nightly" pyyaml
+
+      - name: Validate manifest, contracts, knowledge and plans
+        run: evo-agents harness validate .
+
+      - name: Validate the deployment registry
+        run: python scripts/check_deployments.py

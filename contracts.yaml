@@ -1,0 +1,35 @@
+# Seam: thứ đi qua ranh giới repo. Thiếu `verify` thì seam chỉ là điều ta mong vẫn đúng.
+# kind: api-schema | shared-doc | event-name | env-var | db-schema | design-token | generated-client | registry
+seams:
+  - name: agui-endpoints
+    kind: api-schema
+    owner: langgraph-agent-demo
+    consumers: [langgraph-agent-demo-harness]
+    source:
+      - {repo: langgraph-agent-demo, path: agent/src/demo_agent/server.py}
+    verify: "cd ../langgraph-agent-demo/agent && uv run python scripts/smoke_agui.py --base-url \"$DEMO_AGENT_URL\""
+    notes: >-
+      Mỗi graph LangGraph mở một endpoint AG-UI POST /agent/<name> (SSE, cùng quy ước với AG-UI dojo) cùng GET /healthz. web/ (CopilotKit
+      runtime, LangGraphHttpAgent) và script smoke của harness gọi đúng các path này. Đổi tên agent hay path thì sửa
+      agent/, web/ và docs/architecture.md của harness trong cùng một đợt.
+
+  - name: runtime-env
+    kind: env-var
+    owner: langgraph-agent-demo-harness
+    consumers: [langgraph-agent-demo]
+    source:
+      - {repo: langgraph-agent-demo-harness, path: docs/deploy.md}
+    verify: "python3 scripts/check_env_contract.py"
+    notes: >-
+      Danh sách biến môi trường của hai service (bảng trong docs/deploy.md) phải khớp với .env.example của repo
+      app. Giá trị thật chỉ nằm trên Dokploy và trong secret của hub, không nằm trong git.
+
+  - name: deployment-registry
+    kind: registry
+    owner: langgraph-agent-demo-harness
+    consumers: [langgraph-agent-demo]
+    source:
+      - {repo: langgraph-agent-demo-harness, path: deployments.yaml}
+    verify: "python3 scripts/check_deployments.py"
+    notes: >-
+      URL thật của demo trên Dokploy. README của app và các bài smoke lấy URL từ đây, không hardcode.
