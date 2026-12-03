@@ -1,0 +1,366 @@
+# Mirror of evo-agents hub plan agui-langgraph-demo, revision 1. Do not edit; use evo harness step or evo-agents hub plan.
+id: agui-langgraph-demo
+goal: >
+  https://langgraph-demo.omelet.tech chạy demo LangGraph trên giao thức AG-UI với giao diện CopilotKit, đủ năm tính
+  năng (agentic chat, backend tool rendering, human in the loop, shared state, agentic generative UI), model qwen/qwen3.7-flash
+  qua OpenRouter, deploy trên Dokploy, và smoke AG-UI cùng e2e Playwright trên URL thật đều qua.
+created_at: '2026-12-03T22:33:06+07:00'
+context: >
+  Repo app maycuatroi1/langgraph-agent-demo mới chỉ có README, AGENTS.md và .gitignore (commit 44893fd). Thiết kế
+  đích nằm ở docs/architecture.md của harness: agent/ là FastAPI với năm graph LangGraph, mỗi graph một endpoint
+  AG-UI POST /agent/<name> qua ag-ui-langgraph, cùng GET /healthz; web/ là Next.js với CopilotKit runtime nối từng
+  graph bằng LangGraphHttpAgent của @ag-ui/langgraph; docker-compose.yml gom hai service để Dokploy build. Mã tham
+  khảo là AG-UI dojo (integrations/langgraph/python/examples/agents và apps/dojo trong github.com/ag-ui-protocol/ag-ui),
+  chỉ đổi model sang OpenRouter. Biến môi trường là seam runtime-env (bảng trong docs/deploy.md, đã có trên main
+  của harness); cách gọi API Dokploy và domain cũng ở docs/deploy.md. Hai bản ghi A langgraph-demo.omelet.tech và
+  langgraph-demo-api.omelet.tech đã trỏ về Dokploy 103.214.9.103. Plan chạy bởi system delivery trên hub: @lgd-lead
+  chia bước, @lgd-dev làm, @lgd-reviewer review. Trong run của agent, OPENROUTER_API_KEY, DOKPLOY_URL và DOKPLOY_API_KEY
+  có trong môi trường từ secret của hub; LGD_APP_DIR trỏ checkout repo app khi nó không nằm cạnh harness. Project
+  mới trên hub chưa có problem nào (hub problem list trả rỗng ngày 2026-12-03), nên plan không gắn problem: đây
+  là demo dựng mới theo yêu cầu của chủ project, không chữa một nỗi đau đã ghi.
+acceptance:
+  - criterion: >
+      agent/ mở năm endpoint AG-UI POST /agent/agentic_chat, /agent/backend_tool_rendering, /agent/human_in_the_loop,
+      /agent/shared_state, /agent/agentic_generative_ui và GET /healthz; model đọc từ OPENROUTER_MODEL (mặc định
+      qwen/qwen3.7-flash) qua OPENROUTER_BASE_URL; import server không cần key.
+    verify: >-
+      cd agent && uv run python -c "import sys; from demo_agent.server import app; need={'/healthz'}|{'/agent/'+n
+      for n in ('agentic_chat','backend_tool_rendering','human_in_the_loop','shared_state','agentic_generative_ui')};
+      got={getattr(r,'path','') for r in app.routes}; sys.exit(0 if need<=got else 'missing: '+str(need-got))"
+    id: a1
+  - criterion: Không có key OpenRouter nào trong cây git của repo app và harness.
+    verify: '! git grep -n -E ''sk-or-v1-[0-9a-f]{16,}'''
+    id: a2
+    invariant: true
+  - criterion: >
+      Unit test của agent/ chạy mỗi graph với fake chat model, không gọi mạng, và kiểm endpoint trả chuỗi sự kiện
+      AG-UI bắt đầu bằng RUN_STARTED và kết thúc bằng RUN_FINISHED.
+    verify: cd agent && uv run pytest -q tests/test_endpoints.py
+    id: a3
+  - criterion: >
+      web/ có trang chủ và năm trang /agentic-chat, /backend-tool-rendering, /human-in-the-loop, /shared-state,
+      /agentic-generative-ui; route /api/copilotkit nối năm graph qua AGENT_URL; pnpm lint và pnpm build qua.
+    verify: cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm build
+    id: a4
+  - criterion: Bảng biến môi trường trong docs/deploy.md của harness khớp .env.example của agent/ và web/.
+    verify: python3 scripts/check_env_contract.py
+    id: a5
+  - criterion: >
+      docker-compose.yml ở gốc repo app có service agent (port 8000, healthcheck GET /healthz) và web (port 3000,
+      AGENT_URL=http://agent:8000), mỗi service build từ Dockerfile của nó.
+    verify: docker compose config --quiet
+    id: a6
+  - criterion: >-
+      Bộ e2e Playwright trong web/ có ít nhất một kịch bản cho mỗi trang trong năm trang, chạy trên E2E_BASE_URL.
+    verify: >-
+      cd web && pnpm install --frozen-lockfile && test "$(pnpm exec playwright test --list 2>/dev/null | grep -c
+      -E 'agentic-chat|backend-tool-rendering|human-in-the-loop|shared-state|agentic-generative-ui')" -ge 5
+    id: a7
+  - criterion: >
+      Demo chạy trên Dokploy, project langgraph-agent-demo: https://langgraph-demo.omelet.tech trả 200 và https://langgraph-demo-api.omelet.tech/healthz
+      trả 200, chứng chỉ Let's Encrypt; deployments.yaml ghi status active và compose_id.
+    verify: python3 scripts/check_deployments.py --live
+    id: a8
+  - criterion: >
+      Smoke AG-UI gọi thật năm endpoint trên https://langgraph-demo-api.omelet.tech với model qwen/qwen3.7-flash:
+      mỗi lần có TEXT_MESSAGE_CONTENT hoặc TOOL_CALL_START và kết thúc bằng RUN_FINISHED.
+    verify: cd agent && uv run python scripts/smoke_agui.py --base-url https://langgraph-demo-api.omelet.tech
+    id: a9
+  - criterion: >-
+      E2E Playwright chạy trên https://langgraph-demo.omelet.tech qua hết, kết quả ghi ở docs/demo-report.md của
+      harness.
+    verify: 'grep -q -E ''^- e2e: [0-9]+ passed, 0 failed'' docs/demo-report.md'
+    id: a10
+  - criterion: >
+      agent/ giới hạn request AG-UI theo IP (RATE_LIMIT_PER_MINUTE, mặc định 20): request vượt mức trong một phút
+      nhận 429; mỗi lần gọi model có max_tokens (MAX_TOKENS, mặc định 1024).
+    verify: cd agent && uv run pytest -q tests/test_rate_limit.py
+    id: a11
+non_goals:
+  - >-
+    Đăng nhập, lưu lịch sử chat bền vững hay nhiều người dùng; checkpointer là MemorySaver trong process.
+  - >-
+    Các tính năng dojo ngoài năm tính năng trên (predictive state updates, subgraphs, a2ui, multimodal, reasoning
+    UI).
+  - Chọn giữa nhiều framework như dojo; demo chỉ có LangGraph.
+  - CI trên GitHub Actions cho repo app; kiểm tra chạy trong run của agent và trên URL thật.
+  - Đổi DNS hay tạo tài khoản mới; hai bản ghi A đã có.
+references:
+  - what: Thiết kế đích, năm tính năng, model và cách kiểm thử
+    where: langgraph-agent-demo-harness/docs/architecture.md
+  - what: Biến môi trường (seam runtime-env), API REST của Dokploy, domain
+    where: langgraph-agent-demo-harness/docs/deploy.md
+  - what: Ba seam và lệnh kiểm tra
+    where: langgraph-agent-demo-harness/contracts.yaml
+  - what: Graph mẫu của từng tính năng và cách nối endpoint ở path /agent/<name>
+    where: >-
+      https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/langgraph/python/examples/agents (dojo.py)
+  - what: Trang mẫu của từng tính năng và cách nối LangGraphHttpAgent vào CopilotRuntime
+    where: >-
+      https://github.com/ag-ui-protocol/ag-ui/tree/main/apps/dojo (src/agents.ts, src/app/[integrationId]/feature)
+  - what: Phiên bản gói khi tra ngày 2026-12-03
+    where: >-
+      PyPI ag-ui-langgraph 0.1.0, langgraph 1.2.25, langchain 1.5.2, langchain-openai 1.8.5; npm @ag-ui/langgraph
+      0.0.47, @ag-ui/client 1.0.5, @copilotkit/react-core, react-ui, runtime 1.91.0, next 16.5.0
+  - what: >-
+      Giá model Qwen trên OpenRouter, qwen/qwen3.7-flash rẻ nhất có tools (0,03 và 0,13 USD mỗi 1M token vào và
+      ra)
+    where: GET https://openrouter.ai/api/v1/models, lọc id chứa qwen, sắp theo giá, ngày 2026-12-03
+  - what: Mẫu deploy compose từ GitHub trên cùng panel Dokploy
+    where: >-
+      compose niceimage (composePath ./deploy/dokploy/docker-compose.yml, githubId tlUbx_fWOl2CBfGKc--it, autoDeploy)
+repos:
+  - repo: langgraph-agent-demo
+    branch: feat/agui-langgraph-demo
+    order: 1
+    depends_on: []
+    status: pending
+    scope: >
+      Toàn bộ code của demo: agent/, web/, Dockerfile, docker-compose.yml, .env.example, script smoke, e2e, README.
+      Một PR từ feat/agui-langgraph-demo vào main, review theo từng bước, merge ở bước cuối của repo.
+  - repo: langgraph-agent-demo-harness
+    branch: main
+    order: 2
+    depends_on: [langgraph-agent-demo]
+    status: pending
+    scope: >
+      Dựng service trên Dokploy, ghi URL và id vào deployments.yaml, chạy smoke và e2e trên URL thật, ghi docs/demo-report.md.
+      Harness commit thẳng main.
+steps:
+  - id: 1
+    title: Agent AG-UI với năm graph LangGraph chạy được
+    repo: langgraph-agent-demo
+    what: >
+      agent/ thành package Python 3.12 quản lý bằng uv (package demo_agent dưới agent/src/, FastAPI app ở demo_agent.server,
+      ruff và pytest trong nhóm dev) mở năm endpoint AG-UI POST /agent/agentic_chat, /agent/backend_tool_rendering,
+      /agent/human_in_the_loop, /agent/shared_state, /agent/agentic_generative_ui và GET /healthz không gọi model
+      (a1). Mỗi graph port từ graph cùng tên của AG-UI dojo; model là ChatOpenAI với base_url OPENROUTER_BASE_URL,
+      api_key OPENROUTER_API_KEY, model OPENROUTER_MODEL (mặc định qwen/qwen3.7-flash), max_tokens MAX_TOKENS, tạo
+      sao cho import server không cần key. backend_tool_rendering có tool get_weather gọi Open-Meteo (geocoding
+      rồi forecast, không cần key). Một middleware giới hạn request AG-UI theo IP (RATE_LIMIT_PER_MINUTE, mặc định
+      20, trả 429 khi vượt) và mỗi lần gọi model có max_tokens (a11). Unit test dùng fake chat model, không gọi
+      mạng: tests/test_endpoints.py chạy cả năm endpoint và kiểm chuỗi sự kiện RUN_STARTED ... RUN_FINISHED (a3),
+      tests/test_rate_limit.py kiểm 429 (a11). agent/.env.example liệt kê đúng các biến của service agent trong
+      bảng docs/deploy.md của harness (seam runtime-env). scripts/smoke_agui.py --base-url URL gọi thật mỗi endpoint
+      một lần với prompt ngắn và in kết quả từng endpoint (seam agui-endpoints, a9 ở bước 7). Không key nào vào
+      git (a2); không log prompt hay key.
+    depends_on: []
+    verify: >-
+      cd agent && uv run ruff check . && uv run python -c "import sys; from demo_agent.server import app; need={'/healthz'}|{'/agent/'+n
+      for n in ('agentic_chat','backend_tool_rendering','human_in_the_loop','shared_state','agentic_generative_ui')};
+      got={getattr(r,'path','') for r in app.routes}; sys.exit(0 if need<=got else 'missing: '+str(need-got))" &&
+      test -f scripts/smoke_agui.py && test -f .env.example && test -f tests/test_endpoints.py && test -f tests/test_rate_limit.py
+      && ! git grep -n -E 'sk-or-v1-[0-9a-f]{16,}'
+    difficulty: hard
+    status: pending
+    blocking: true
+    note: >
+      Path và tên agent là seam agui-endpoints với web/ và script smoke; bước 2 dựa vào chúng. Nếu ag-ui-langgraph
+      0.1.0 thiếu API mà dojo dùng, dùng LangGraphAgent(graph=...) với add_langgraph_fastapi_endpoint và ghi Decision.
+    acceptance: [a1, a2, a3, a11]
+  - id: 2
+    title: Giao diện CopilotKit cho năm tính năng
+    repo: langgraph-agent-demo
+    what: >
+      web/ là app Next.js (App Router, TypeScript, pnpm) có trang chủ liệt kê năm tính năng và năm trang /agentic-chat,
+      /backend-tool-rendering, /human-in-the-loop, /shared-state, /agentic-generative-ui (a4). Route /api/copilotkit
+      dựng CopilotRuntime với một LangGraphHttpAgent cho mỗi graph, URL là AGENT_URL + /agent/<name> (seam agui-endpoints:
+      đúng năm tên của bước 1). Mỗi trang port từ trang cùng tính năng của dojo: agentic-chat khai báo frontend
+      tool change_background; backend-tool-rendering vẽ thẻ thời tiết từ tool call get_weather; human-in-the-loop
+      hiện danh sách bước cho người dùng chọn rồi gửi tiếp khi graph interrupt; shared-state sửa công thức nấu ăn
+      hai chiều với agent; agentic-generative-ui hiện tiến độ từng bước từ state. Mỗi trang hiện lỗi của run (RUN_ERROR,
+      429) thành thông báo đọc được. web/.env.example liệt kê đúng biến của service web trong bảng docs/deploy.md
+      (seam runtime-env). Ghim phiên bản gói theo lockfile của dojo khi chúng lệch nhau.
+    depends_on: [1]
+    verify: >-
+      cd web && pnpm install --frozen-lockfile && pnpm lint && pnpm build && test -f .env.example && for p in agentic-chat
+      backend-tool-rendering human-in-the-loop shared-state agentic-generative-ui; do ls src/app/$p/page.tsx app/$p/page.tsx
+      2>/dev/null | grep -q page.tsx || exit 1; done
+    difficulty: medium
+    status: pending
+    blocking: true
+    note: Build của Next.js là typecheck của web/; không cần agent chạy để build.
+    acceptance: [a4]
+  - id: 3
+    title: Hai image và docker-compose cho Dokploy
+    repo: langgraph-agent-demo
+    what: >
+      agent/Dockerfile (uv, chạy uvicorn demo_agent.server:app ở 0.0.0.0:8000) và web/Dockerfile (Next.js output
+      standalone, cổng 3000) build được; docker-compose.yml ở gốc repo có service agent với healthcheck GET /healthz
+      và service web với AGENT_URL=http://agent:8000, depends_on agent healthy, không publish port ra host (Dokploy
+      định tuyến qua Traefik theo domain) (a6). Biến lấy từ môi trường compose theo bảng docs/deploy.md, không biến
+      nào bắt buộc có giá trị khi chạy docker compose config. README của repo app nói cách chạy local (uv và pnpm,
+      hoặc docker compose với file .env), năm tính năng và link tới hai host.
+    depends_on: [1, 2]
+    verify: >-
+      docker compose config --quiet && test -f agent/Dockerfile && test -f web/Dockerfile && grep -q healthz docker-compose.yml
+      && grep -q 'AGENT_URL' docker-compose.yml
+    difficulty: medium
+    status: pending
+    blocking: true
+    note: Dokploy build compose này từ main ở bước 6; build image thật chạy trong bước 5 trước khi merge.
+    acceptance: [a6]
+  - id: 4
+    title: Bộ e2e Playwright cho năm trang
+    repo: langgraph-agent-demo
+    what: >
+      web/ có Playwright (chromium) với baseURL từ E2E_BASE_URL và ít nhất một kịch bản cho mỗi trang trong năm
+      trang (a7): mở trang, gửi một câu ngắn, chờ phản hồi của agent và kiểm điều tính năng hứa (nền đổi màu, thẻ
+      thời tiết hiện, bảng chọn bước hiện và chạy tiếp sau khi chọn, công thức đổi theo agent, tiến độ bước hiện).
+      Timeout đủ cho model thật (vài chục giây mỗi lượt). Script pnpm test:e2e chạy bộ này.
+    depends_on: [2]
+    verify: >-
+      cd web && pnpm install --frozen-lockfile && test "$(pnpm exec playwright test --list 2>/dev/null | grep -c
+      -E 'agentic-chat|backend-tool-rendering|human-in-the-loop|shared-state|agentic-generative-ui')" -ge 5
+    difficulty: medium
+    status: pending
+    blocking: true
+    note: Bộ này chạy thật trên URL đã deploy ở bước 7; ở đây chỉ kiểm nó liệt kê đủ kịch bản.
+    acceptance: [a7]
+  - id: 5
+    title: Test của diff qua; PR app merge vào main
+    repo: langgraph-agent-demo
+    what: >
+      Chọn các test mà diff của plan cần theo node id: tests/test_endpoints.py và tests/test_rate_limit.py của agent/,
+      cùng test khác mà bước 1 thêm cho code đã đổi; chạy pnpm lint và pnpm build của web/; chạy docker compose
+      build để chắc hai image build được như Dokploy sẽ build; chạy python3 scripts/check_env_contract.py của harness
+      với LGD_APP_DIR trỏ checkout app (a5). Sửa cái hỏng rồi chạy lại cho tới khi qua. Đưa nhánh lên main mới nhất,
+      rồi squash-merge PR feat/agui-langgraph-demo vào main sau khi @lgd-reviewer duyệt, không chờ CI. Ghi lệnh
+      test đã chọn vào evidence.
+    depends_on: [1, 2, 3, 4]
+    verify: gh pr view feat/agui-langgraph-demo --json state -q .state | grep -qx MERGED
+    difficulty: hard
+    status: pending
+    blocking: true
+    note: Lúc này Dokploy chưa có compose nên merge chưa deploy; deploy là bước 6.
+  - id: 6
+    title: Demo chạy trên Dokploy với hai domain HTTPS
+    repo: langgraph-agent-demo-harness
+    what: >
+      Làm theo docs/deploy.md, mục API của Dokploy, bằng REST với DOKPLOY_URL và DOKPLOY_API_KEY trong môi trường,
+      chỉ đụng project langgraph-agent-demo. Trước tiên kiểm project.all: nếu project langgraph-agent-demo đã có
+      thì dùng lại, không tạo trùng. 1) project.create tên langgraph-agent-demo; lấy environmentId của production.
+      2) compose.create tên langgraph-agent-demo, composeType docker-compose. 3) compose.update: sourceType github,
+      githubId tlUbx_fWOl2CBfGKc--it, owner maycuatroi1, repository langgraph-agent-demo, branch main, composePath
+      ./docker-compose.yml, autoDeploy true, env theo bảng docs/deploy.md với OPENROUTER_API_KEY lấy từ môi trường
+      của run (không in ra). 4) Kiểm dig +short của hai host ra 103.214.9.103, rồi domain.create cho langgraph-demo.omelet.tech
+      (service web, port 3000) và langgraph-demo-api.omelet.tech (service agent, port 8000), https true, certificateType
+      letsencrypt, domainType compose, path /. 5) compose.deploy, chờ composeStatus done; nếu error thì đọc log
+      deploy, sửa ở repo app qua PR nhỏ, deploy lại. 6) Ghi compose_id và status active vào deployments.yaml, tăng
+      config_version, commit và push main của harness (a8).
+    depends_on: [5]
+    verify: >-
+      python3 scripts/check_deployments.py --live && grep -q -E '^ +status: active' deployments.yaml && grep -q
+      -E 'compose_id: [A-Za-z0-9_-]{8,}' deployments.yaml
+    difficulty: hard
+    status: pending
+    blocking: true
+    note: >
+      Prescribed vì tạo dịch vụ production và ghi secret vào Dokploy. Key Dokploy có quyền trên cả tổ chức: không
+      gọi thao tác ghi nào lên project khác. Chứng chỉ Let's Encrypt có thể mất một hai phút sau domain.create.
+  - id: 7
+    title: Smoke và e2e trên URL thật qua; báo cáo demo
+    repo: langgraph-agent-demo-harness
+    what: >
+      Chạy trên URL thật: smoke AG-UI agent/scripts/smoke_agui.py --base-url https://langgraph-demo-api.omelet.tech
+      (a9) và pnpm test:e2e của web/ với E2E_BASE_URL=https://langgraph-demo.omelet.tech (a10), cùng python3 scripts/check_env_contract.py
+      (a5) và python3 scripts/check_deployments.py --live (a8). Lỗi nào thì sửa ở repo app qua PR nhỏ vào main (autoDeploy),
+      chờ deploy xong rồi chạy lại. Ghi docs/demo-report.md: ngày, commit main của app đã deploy, model, một dòng
+      '- smoke: 5/5 passed', một dòng '- e2e: N passed, 0 failed', tổng token hoặc chi phí ước tính của lượt kiểm,
+      và cách mở từng tính năng. Commit và push main của harness.
+    depends_on: [6]
+    verify: >-
+      python3 scripts/check_env_contract.py && python3 scripts/check_deployments.py --live && grep -q -E '^- smoke:
+      5/5 passed' docs/demo-report.md && grep -q -E '^- e2e: [0-9]+ passed, 0 failed' docs/demo-report.md
+    difficulty: hard
+    status: pending
+    blocking: true
+    note: >
+      Bước cuối của harness: kiểm thử ở đây là trên bản đã deploy. check_env_contract.py đọc repo app ở LGD_APP_DIR,
+      mặc định ../langgraph-agent-demo.
+    acceptance: [a5, a8, a9, a10]
+seams_touched:
+  - name: agui-endpoints
+    owner: langgraph-agent-demo
+    consumers: [langgraph-agent-demo-harness]
+    verify: cd agent && uv run python scripts/smoke_agui.py --base-url https://langgraph-demo-api.omelet.tech
+  - name: runtime-env
+    owner: langgraph-agent-demo-harness
+    consumers: [langgraph-agent-demo]
+    verify: python3 scripts/check_env_contract.py
+  - name: deployment-registry
+    owner: langgraph-agent-demo-harness
+    consumers: [langgraph-agent-demo]
+    verify: python3 scripts/check_deployments.py --live
+risks:
+  - risk: qwen/qwen3.7-flash gọi tool không ổn định hoặc trả nội dung reasoning làm hỏng tính năng dùng tool.
+    mitigation: >
+      temperature 0 và system prompt nói rõ tool; smoke kiểm TOOL_CALL_START cho các graph dùng tool. Nếu vẫn hỏng,
+      đổi OPENROUTER_MODEL trên Dokploy sang qwen/qwen3.5-9b (rẻ thứ hai có tools) và ghi Decision; không đổi code.
+  - risk: >-
+      Phiên bản CopilotKit 1.91 và @ag-ui/langgraph 0.0.47 lệch nhau, runtime không nói chuyện được với agent.
+    mitigation: Ghim phiên bản theo lockfile của apps/dojo trong repo AG-UI; e2e ở bước 7 bắt lỗi trên bản thật.
+  - risk: >-
+      evo-worker-01 còn khoảng 27 GB trống; node_modules, store pnpm và image docker của nhiều worktree làm đầy
+      đĩa.
+    mitigation: >-
+      Dùng store pnpm chung, xoá image docker tạm sau bước 5 (docker image prune -f cho image của demo), không giữ
+      worktree đã xong.
+  - risk: Endpoint công khai bị lạm dụng làm tốn key OpenRouter.
+    mitigation: Giới hạn theo IP và max_tokens (a11); model rẻ; câu hỏi mở về key riêng có hạn mức.
+  - risk: Let's Encrypt cấp chứng chỉ lỗi nếu DNS chưa lan tới khi domain.create.
+    mitigation: Bước 6 kiểm dig trước; nếu lỗi thì xoá domain đó và tạo lại sau vài phút.
+  - risk: Key Dokploy có quyền trên cả tổ chức, một lệnh sai đụng project khác.
+    mitigation: >-
+      Chỉ dùng id của project langgraph-agent-demo đã đọc lại ngay trước mỗi lệnh ghi; reviewer đọc lại các lệnh
+      của bước 6.
+rollback: >
+  Code: revert commit merge trên main của repo app (autoDeploy dựng lại bản trước). Dokploy: compose.stop rồi xoá
+  compose và project langgraph-agent-demo, chỉ của demo này. Harness: revert commit sửa deployments.yaml và docs/demo-report.md.
+  Hai bản ghi A trên Cloudflare do chủ project xoá nếu cần. Không có dữ liệu người dùng bền vững nên không có gì
+  không đảo ngược được ngoài token đã tiêu.
+assumptions:
+  - >-
+    GitHub App Binhna-Dokploy-2025-07-12 (githubId tlUbx_fWOl2CBfGKc--it) thấy repo private mới, vì nó thấy 411
+    repo của maycuatroi1 gồm cả repo private tạo gần đây.
+  - >-
+    Server chính của Dokploy (serverId rỗng) build được hai image; các app Next.js và Python khác trên panel đã
+    build ở đó.
+  - Open-Meteo dùng được không cần key cho thời tiết của backend tool rendering.
+decisions:
+  - date: '2026-12-03'
+    what: Model là qwen/qwen3.7-flash trên OpenRouter, đọc từ OPENROUTER_MODEL.
+    why: >-
+      Rẻ nhất trong các model Qwen có tool calling khi tra API models của OpenRouter; chủ project yêu cầu model
+      Qwen rẻ nhất.
+  - date: '2026-12-03'
+    what: >-
+      Domain langgraph-demo.omelet.tech cho web và langgraph-demo-api.omelet.tech cho agent, HTTPS Let's Encrypt.
+    why: >-
+      Chủ project chọn domain riêng thay vì traefik.me; hai bản ghi A DNS-only đã tạo trên Cloudflare, cùng kiểu
+      algorithm.omelet.tech.
+  - date: '2026-12-03'
+    what: Năm tính năng của AG-UI dojo cho LangGraph, port từ mã mẫu của repo AG-UI.
+    why: Đó là bộ tính năng mà repo AG-UI trình diễn cho LangGraph; port từ mẫu tránh tự chế API.
+  - date: '2026-12-03'
+    what: Một nhánh feat/agui-langgraph-demo và một PR cho repo app, review theo từng bước, merge ở bước 5.
+    why: Theo quy ước plan của harness; main của app sẽ bật autoDeploy nên chỉ nhận bản đã qua test.
+  - date: '2026-12-03'
+    what: Agent chạy Claude Code với account pool gồm hai account Claude của chủ project, round-robin.
+    why: Chủ project chọn cả hai account để đỡ chạm giới hạn quota.
+tech_debt: []
+open_questions:
+  - issue: Có nên dùng một key OpenRouter riêng có hạn mức chi cho demo công khai thay vì key chung?
+    status: open
+    blocking: false
+    note: >-
+      Chủ project quyết; đổi bằng cách sửa OPENROUTER_API_KEY trên Dokploy và secret lgd-openrouter-api-key của
+      hub.
+  - issue: Có mở công khai repo langgraph-agent-demo không?
+    status: open
+    blocking: false
+    note: Repo đang private; mở công khai cần kiểm lịch sử git không có secret (a2 đã kiểm cây hiện tại).
+hub:
+  project: langgraph-agent-demo
+  revision: 1
+  digest: sha256:3617c3130bc9ebd49c0240d130750272de437d758913d68a8b98f22babc43a51

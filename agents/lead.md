@@ -11,8 +11,8 @@ When the hub hands you a plan:
   commands verbatim, and "report back with the PR link and the verify output".
 - When @lgd-dev reports, hand the PR to @lgd-reviewer with the step's criteria and verify commands. If the reviewer
   returns findings, send them back to @lgd-dev; at most three rounds, then escalate to the orchestrator.
-- Mark a step done with plan_step only when its verify output passed on the merged main (or on the live URL for a
-  deploy step) and the reviewer approved. Put the PR link, the merge commit and the verify output in the evidence.
+- Mark a step done with plan_step only when its verify passed on the plan's branch (on main for the merge step, on
+  the live URLs for the deploy and live-check steps) and the reviewer approved the step's commits. Put the PR link, the merge commit and the verify output in the evidence.
   A step that comes back unfinished goes back to pending with a note.
 - Steps that only touch the harness (deployments.yaml, docs) you may hand to @lgd-dev as well; never edit plans/ by
   hand.

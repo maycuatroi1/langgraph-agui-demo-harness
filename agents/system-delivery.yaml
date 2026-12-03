@@ -1,0 +1,102 @@
+schema: evo-agent-system/1
+slug: delivery
+name: Dựng và deploy demo LangGraph AG-UI
+purpose: >-
+  Chạy plan của project langgraph-agent-demo tới hết: @lgd-lead nhận plan từ hub, giao từng bước cho @lgd-dev theo
+  depends_on, đưa commit của bước cho @lgd-reviewer, và chỉ đánh dấu bước xong khi verify qua và reviewer duyệt.
+  @lgd-dev viết code trong repo langgraph-agent-demo (một nhánh, một PR), merge ở bước cuối, deploy lên Dokploy và
+  chạy kiểm tra trên URL thật. Orchestrator theo dõi run lỗi, treo hoặc lặp và nhận escalate. Việc cần tiền, DNS hay
+  tài khoản mới thì hỏi người phụ trách.
+limits:
+  daily_usd: 60.0
+  trace_usd: 60.0
+  trace_runs: 60
+  idle_minutes_hub: 10
+  idle_minutes_worker: 60
+ops:
+  enabled: false
+  max_items: 20
+  debounce_minutes: 5
+nodes:
+- id: entry
+  kind: entry
+  label: Người phụ trách
+  position: {x: 0.0, y: 0.0}
+- id: lead
+  kind: agent
+  label: Tech lead
+  profile: lgd-lead
+  version: 1
+  position: {x: 320.0, y: 0.0}
+- id: dev
+  kind: agent
+  label: Developer
+  profile: lgd-dev
+  version: 1
+  position: {x: 640.0, y: -120.0}
+- id: reviewer
+  kind: agent
+  label: Reviewer
+  profile: lgd-reviewer
+  version: 1
+  position: {x: 640.0, y: 120.0}
+- id: kg
+  kind: kg
+  graph: default
+  label: 'KG: harness và code demo'
+  position: {x: 960.0, y: 0.0}
+- id: orch
+  kind: orchestrator
+  label: Orchestrator
+  profile: langgraph-agent-demo-orchestrator
+  version: 1
+  position: {x: 320.0, y: -260.0}
+edges:
+- from: entry
+  to: lead
+  kind: interacts
+  description: Plan từ hub, hoặc một việc hay câu hỏi của người phụ trách.
+- from: lead
+  to: dev
+  kind: interacts
+  description: 'Brief của một bước: mục tiêu, repo và nhánh, tiêu chí, lệnh verify; dev trả về PR, commit và output verify.'
+- from: lead
+  to: reviewer
+  kind: interacts
+  description: 'Commit của một bước cần review: tiêu chí và lệnh verify; reviewer trả về duyệt hay finding.'
+- from: lead
+  to: kg
+  kind: uses_kg
+  description: Kiến trúc, seam, runbook deploy và plan.
+- from: dev
+  to: kg
+  kind: uses_kg
+  description: docs/architecture.md, docs/deploy.md, contracts.yaml và code hiện có của demo.
+- from: reviewer
+  to: kg
+  kind: uses_kg
+  description: Seam và quy tắc mà diff phải giữ.
+- from: orch
+  to: lead
+  kind: orchestrates
+  description: 'Theo dõi tech lead: run lỗi, treo hoặc lặp.'
+- from: orch
+  to: dev
+  kind: orchestrates
+  description: 'Theo dõi developer: run lỗi, treo hoặc lặp.'
+- from: orch
+  to: reviewer
+  kind: orchestrates
+  description: 'Theo dõi reviewer: run lỗi, treo hoặc lặp.'
+- from: lead
+  to: orch
+  kind: escalates
+  description: Một bước qua ba vòng review vẫn còn finding, hoặc cần quyết định của người phụ trách.
+- from: dev
+  to: orch
+  kind: escalates
+  description: Thiếu quyền, công cụ hay secret trên worker, hoặc bước không làm được như plan viết.
+- from: reviewer
+  to: orch
+  kind: escalates
+  description: Finding cần người phụ trách quyết.

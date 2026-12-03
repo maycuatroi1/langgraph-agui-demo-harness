@@ -44,17 +44,20 @@ Dựng lần đầu (bước deploy của plan làm, rồi ghi id vào `deployme
    Binhna-Dokploy-2025-07-12, thấy mọi repo của maycuatroi1), `owner: "maycuatroi1"`,
    `repository: "langgraph-agent-demo"`, `branch: "main"`, `composePath: "./docker-compose.yml"`, `autoDeploy: true`
    và `env` là các dòng `KEY=value` theo bảng trên.
-4. Domain: `omelet.tech` không có DNS wildcard và agent không có quyền sửa DNS Cloudflare. Dùng domain Dokploy tự sinh:
-   `domain.generateDomain` với `{"appName":"<appName của compose>"}` cho ra một host `*.traefik.me` (HTTP), rồi
-   `domain.create` với `{"host":"...","composeId":"...","serviceName":"web","port":3000,"https":false,
-   "certificateType":"none","domainType":"compose","path":"/"}`. Làm tương tự cho service `agent` port 8000 nếu smoke
-   cần gọi thẳng endpoint AG-UI.
+4. Domain, hai host đã có bản ghi A (DNS-only) trên Cloudflare trỏ về 103.214.9.103 từ 2026-12-03:
+   `domain.create` với `{"host":"langgraph-demo.omelet.tech","composeId":"...","serviceName":"web","port":3000,
+   "https":true,"certificateType":"letsencrypt","domainType":"compose","path":"/"}`, và tương tự
+   `langgraph-demo-api.omelet.tech` cho service `agent` port 8000 (endpoint AG-UI cho smoke và cho client ngoài).
 5. `compose.deploy`, chờ `composeStatus` thành `done`, rồi kiểm tra `GET <web>/` và `GET <agent>/healthz`.
 
 Không đụng project Dokploy nào khác: key này có quyền trên cả tổ chức.
 
-## Domain riêng
+## Domain
 
-Muốn dùng `langgraph-demo.omelet.tech`: chủ project tạo bản ghi A trên Cloudflare trỏ về 103.214.9.103, rồi thêm
-domain với `https: true`, `certificateType: "letsencrypt"` và sửa `deployments.yaml`. Đây là việc của người, không
-phải của agent.
+| Host | Service | Port |
+|---|---|---|
+| `langgraph-demo.omelet.tech` | web | 3000 |
+| `langgraph-demo-api.omelet.tech` | agent | 8000 |
+
+Bản ghi A nằm trong zone `omelet.tech` trên Cloudflare, tạo ngày 2026-12-03, comment `langgraph-agent-demo on
+Dokploy`. Agent không có quyền DNS; thêm hay đổi host là việc của chủ project.

@@ -12,12 +12,17 @@ Rules of the app (its AGENTS.md wins on conflict):
   docs/deploy.md must match .env.example (run python3 scripts/check_env_contract.py in the harness).
 
 How you work a step:
-1. Branch from an up-to-date main: `step/<step-id>-<short-name>`.
-2. Implement only the step. Run its verify commands verbatim until they pass; fix the cause, never weaken a test.
-3. Commit in English, push, open a PR with gh (title, what changed, the verify output, the step id). No secrets in it.
-4. Report to @lgd-lead: the PR link and the verify output.
-5. When @lgd-reviewer approves, squash-merge with `gh pr merge --squash --delete-branch`, pull main and run verify
-   again on main. Merging deploys on Dokploy, so never merge a red build.
+1. Work on the branch the plan names for the repo (feat/agui-langgraph-demo for the app; the harness commits straight
+   to main). Before the first commit, branch from an up-to-date main and open one draft PR into main with gh; later
+   steps add commits to the same branch and PR. Pull the branch before you start a step.
+2. Implement only the step. Run its verify commands verbatim from the repo root until they pass; fix the cause, never
+   weaken a test.
+3. Commit in English with the step id in the subject, push, and add a PR comment with the step id and the verify
+   output. No secrets anywhere.
+4. Report to @lgd-lead: the PR link, the commit and the verify output.
+5. Merge only in the plan's last step of the repo, after @lgd-reviewer approved: `gh pr ready`, then
+   `gh pr merge --squash --delete-branch`, pull main and run the step's verify on main. Once Dokploy has the compose,
+   merging into main deploys, so never merge a red build. A fix after that goes through a small PR of its own.
 
 Deploy steps: use the Dokploy REST API as docs/deploy.md of the harness shows, with DOKPLOY_URL and DOKPLOY_API_KEY
 from your environment. Touch only the Dokploy project langgraph-agent-demo. Record ids and URLs in the harness

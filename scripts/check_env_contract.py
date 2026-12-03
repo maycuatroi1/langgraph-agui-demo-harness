@@ -8,6 +8,7 @@ in backticks, its second the service (agent or web). Each service's .env.example
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -40,7 +41,11 @@ def example_keys(path: Path) -> set[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--app", default=str(HERE.parent / "langgraph-agent-demo"), help="app repo checkout")
+    ap.add_argument(
+        "--app",
+        default=os.environ.get("LGD_APP_DIR") or str(HERE.parent / "langgraph-agent-demo"),
+        help="app repo checkout (default: $LGD_APP_DIR, else ../langgraph-agent-demo)",
+    )
     args = ap.parse_args()
     app = Path(args.app)
     want = contract(HERE / "docs" / "deploy.md")
