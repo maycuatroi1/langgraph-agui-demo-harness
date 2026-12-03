@@ -23,8 +23,9 @@ Cả hai repo private trên GitHub `maycuatroi1`.
 
 ## Plan
 
-Plans nằm trên hub. Plan chính là `agui-langgraph-demo`: dựng demo từ repo trống tới bản chạy trên Dokploy có e2e
-xanh. Đọc bằng `plan_show` hoặc `evo-agents hub plan show agui-langgraph-demo`; `plans/` chỉ là bản sao chỉ đọc.
+Plans nằm trên hub; `plans/` chỉ là bản sao chỉ đọc. Plan `agui-langgraph-demo` (dựng demo từ repo trống tới bản
+chạy trên Dokploy) đã xong ngày 2026-12-04, 7/7 bước, bằng chứng ở `docs/demo-report.md`. Đọc bằng `plan_show` hoặc
+`evo-agents hub plan show agui-langgraph-demo`.
 
 ## Seam
 

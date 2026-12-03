@@ -1,4 +1,4 @@
-# Mirror of evo-agents hub plan agui-langgraph-demo, revision 1. Do not edit; use evo harness step or evo-agents hub plan.
+# Mirror of evo-agents hub plan agui-langgraph-demo, revision 32. Do not edit; use evo harness step or evo-agents hub plan.
 id: agui-langgraph-demo
 goal: >
   https://langgraph-demo.omelet.tech chạy demo LangGraph trên giao thức AG-UI với giao diện CopilotKit, đủ năm tính
@@ -152,11 +152,19 @@ steps:
       test -f scripts/smoke_agui.py && test -f .env.example && test -f tests/test_endpoints.py && test -f tests/test_rate_limit.py
       && ! git grep -n -E 'sk-or-v1-[0-9a-f]{16,}'
     difficulty: hard
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      Branch chat/16594 of maycuatroi1/langgraph-agent-demo (stands in for feat/agui-langgraph-demo: workers have
+      no GitHub push credential; PR is the hub's draft PR of chat/16594, link not visible to workers). Commits bf78719
+      (step 1) and 137dca2 (review round 1 fixes). Not merged yet (merge is step 5). Reviewer @lgd-reviewer run
+      #16603 APPROVED bf78719..137dca2 after round 1 (run #16596, 3 findings fixed). Verify on 137dca2 by reviewer:
+      "All checks passed!" VERIFY_EXIT=0; pytest tests/test_endpoints.py tests/test_rate_limit.py: 24 passed, PYTEST_EXIT=0.
+      Real smoke against OpenRouter (dev run #16599, local server): /healthz and all 5 endpoints PASS, last=RUN_FINISHED.
     blocking: true
-    note: >
-      Path và tên agent là seam agui-endpoints với web/ và script smoke; bước 2 dựa vào chúng. Nếu ag-ui-langgraph
-      0.1.0 thiếu API mà dojo dùng, dùng LangGraphAgent(graph=...) với add_langgraph_fastapi_endpoint và ghi Decision.
+    note: >-
+      @lgd-dev run #16599: fixes in 137dca2 on chat/16594 (24 tests pass, real smoke 5/5 per dev; also disabled
+      Qwen reasoning in model.py). Review round 2 by @lgd-reviewer, run #16603.
     acceptance: [a1, a2, a3, a11]
   - id: 2
     title: Giao diện CopilotKit cho năm tính năng
@@ -177,9 +185,21 @@ steps:
       backend-tool-rendering human-in-the-loop shared-state agentic-generative-ui; do ls src/app/$p/page.tsx app/$p/page.tsx
       2>/dev/null | grep -q page.tsx || exit 1; done
     difficulty: medium
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      langgraph-agent-demo@5a4a73a (step 2) and langgraph-agent-demo@f505e80 (review round 1 fixes), on origin/chat/16604;
+      feat/agui-langgraph-demo at 5a4a73a, to be fast-forwarded to f505e80 by the owner (worker runs had no GitHub
+      lease, so no PR link yet). Reviewer @lgd-reviewer run #16638 APPROVED 5a4a73a..f505e80 after round 1 (run
+      #16624, 3 findings fixed). Verify on f505e80 by reviewer: pnpm install --frozen-lockfile ok, eslint clean,
+      next build 8 routes incl /api/copilotkit/[[...slug]], five page.tsx present, EXIT=0. check_env_contract (round
+      1): ok agent 5 vars, ok web 1 var. Browser checks with fake and real agent: five pages work, XFF forwarding
+      verified (last hop only).
     blocking: true
-    note: Build của Next.js là typecheck của web/; không cần agent chạy để build.
+    note: >-
+      @lgd-dev run #16634: fixes in langgraph-agent-demo@f505e80 (pushed by the worker on chat/16604; no GitHub
+      lease in that run so not on feat/agui-langgraph-demo yet). Review round 2 by @lgd-reviewer. Needs owner fast-forward
+      of feat/agui-langgraph-demo to f505e80.
     acceptance: [a4]
   - id: 3
     title: Hai image và docker-compose cho Dokploy
@@ -196,9 +216,23 @@ steps:
       docker compose config --quiet && test -f agent/Dockerfile && test -f web/Dockerfile && grep -q healthz docker-compose.yml
       && grep -q 'AGENT_URL' docker-compose.yml
     difficulty: medium
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      langgraph-agent-demo@40eb434 on feat/agui-langgraph-demo (on top of langgraph-agent-demo@f505e80), PR https://github.com/maycuatroi1/langgraph-agent-demo/pull/3
+      (open, merge is step 5); harness langgraph-agent-demo-harness@2a541c9 (COPILOTKIT_TELEMETRY_DISABLED in docs/deploy.md
+      env table). Dev @lgd-dev run #16645. Reviewer @lgd-reviewer run #16653 APPROVED round 1 (posted as COMMENTED
+      review https://github.com/maycuatroi1/langgraph-agent-demo/pull/3#pullrequestreview-6174246100, App cannot
+      approve its own PR), 2 non-blocking nits (duplicate HEALTHCHECK in agent/Dockerfile; no COPY of web/public,
+      none exists yet). Verify rerun by reviewer at 40eb434: verify exit=0; check_env_contract: ok agent 5 vars,
+      ok web 2 vars, exit=0. docker compose build/up: agent healthy, web 200 on 0.0.0.0 inside compose network,
+      no host ports, non-root users, XFF rate limit 21st request 429. Open for step 6: Traefik labels/dokploy-network
+      are added by Dokploy domain.create (unverified until deploy).
     blocking: true
-    note: Dokploy build compose này từ main ở bước 6; build image thật chạy trong bước 5 trước khi merge.
+    note: >-
+      @lgd-dev run #16645 delivered langgraph-agent-demo@40eb434 on feat/agui-langgraph-demo (PR https://github.com/maycuatroi1/langgraph-agent-demo/pull/3)
+      and langgraph-agent-demo-harness@2a541c9; verify exit 0, check_env_contract ok, docker compose build+up ok
+      per dev. Review round 1 by @lgd-reviewer run #16653.
     acceptance: [a6]
   - id: 4
     title: Bộ e2e Playwright cho năm trang
@@ -213,9 +247,21 @@ steps:
       cd web && pnpm install --frozen-lockfile && test "$(pnpm exec playwright test --list 2>/dev/null | grep -c
       -E 'agentic-chat|backend-tool-rendering|human-in-the-loop|shared-state|agentic-generative-ui')" -ge 5
     difficulty: medium
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      langgraph-agent-demo@837678d (e2e suite) and langgraph-agent-demo@c58ff7c (review round 1 fixes) on feat/agui-langgraph-demo,
+      PR https://github.com/maycuatroi1/langgraph-agent-demo/pull/3 (open, merge is step 5). Dev @lgd-dev runs #16654,
+      #16670. Reviewer @lgd-reviewer run #16666 round 1: 2 blocking findings (loose weather assertion; eslint ignores)
+      fixed; run #16679 APPROVED round 2 (posted as COMMENTED on PR #3). Verify rerun by reviewer at c58ff7c: pnpm
+      install --frozen-lockfile ok; playwright test --list = 5 tests, test -ge 5 exit 0; pnpm lint ok (also with
+      stray files in playwright-report/test-results); tsc --noEmit and pnpm build ok. Local e2e with real model
+      5/5 twice (~26s) per dev. Non-blocking watch items for step 7: awaitAssistantText in web/e2e/chat.ts:126 waits
+      only UI_TIMEOUT 10s for agentic-chat follow-up turn; TURN_TIMEOUT 35s.
     blocking: true
-    note: Bộ này chạy thật trên URL đã deploy ở bước 7; ở đây chỉ kiểm nó liệt kê đủ kịch bản.
+    note: >-
+      @lgd-dev run #16670 fixed round 1 findings in langgraph-agent-demo@c58ff7c (verify exit 0, lint ok with e2e
+      artifacts present, local e2e 5/5 twice per dev). Review round 2 by @lgd-reviewer.
     acceptance: [a7]
   - id: 5
     title: Test của diff qua; PR app merge vào main
@@ -230,9 +276,22 @@ steps:
     depends_on: [1, 2, 3, 4]
     verify: gh pr view feat/agui-langgraph-demo --json state -q .state | grep -qx MERGED
     difficulty: hard
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      PR https://github.com/maycuatroi1/langgraph-agent-demo/pull/3 squash-merged into main as langgraph-agent-demo@cf9b723
+      (cf9b7236d75c033c08b49712b0abdf57dc55461f), merged with --match-head-commit c58ff7c; tree identical to reviewed
+      head langgraph-agent-demo@c58ff7c. All commits of steps 1-4 approved by @lgd-reviewer (runs #16603, #16638,
+      #16653, #16679); step 5 added no code. Dev @lgd-dev run #16681. Tests on clean checkout of c58ff7c: agent
+      `uv run ruff check . && uv run pytest -q tests/test_endpoints.py tests/test_rate_limit.py` -> All checks passed!,
+      24 passed; web `pnpm install --frozen-lockfile && pnpm lint && pnpm build` ok (5 pages + /api/copilotkit);
+      `docker compose build` ok (images removed after); harness langgraph-agent-demo-harness@2a541c9 `LGD_APP_DIR=<app>
+      python3 scripts/check_env_contract.py` ok agent 5, ok web 2; secret grep empty in both repos. Verify `gh pr
+      view feat/agui-langgraph-demo --json state -q .state | grep -qx MERGED` exit 0.
     blocking: true
-    note: Lúc này Dokploy chưa có compose nên merge chưa deploy; deploy là bước 6.
+    note: >-
+      Handed to @lgd-dev run #16681: run agent ruff+pytest, web lint+build, docker compose build, check_env_contract,
+      secret grep on head c58ff7c, then squash-merge PR #3 into main.
   - id: 6
     title: Demo chạy trên Dokploy với hai domain HTTPS
     repo: langgraph-agent-demo-harness
@@ -253,11 +312,24 @@ steps:
       python3 scripts/check_deployments.py --live && grep -q -E '^ +status: active' deployments.yaml && grep -q
       -E 'compose_id: [A-Za-z0-9_-]{8,}' deployments.yaml
     difficulty: hard
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      Dokploy project langgraph-agent-demo (projectId m0WaWzeqoUHn8MEBMAJcT, env production GUH7xspMDzw_kLsql2UuX),
+      compose Amq35P8URF3zf8ba-etI4 from maycuatroi1/langgraph-agent-demo main (langgraph-agent-demo@cf9b723), autoDeploy;
+      domains xndvK8LrX0w_HnsumG_7T (langgraph-demo.omelet.tech web:3000) and J7R65g1JgWXsZbyj9prob (langgraph-demo-api.omelet.tech
+      agent:8000), Let's Encrypt; deployment ABjo6R8txEQIe7XkJBXBs status done. Harness langgraph-agent-demo-harness@07783f0
+      on main (deployments.yaml status active, compose_id, config_version 2026-12-03.3). Dev @lgd-dev run #16691.
+      Reviewer @lgd-reviewer run #16696 APPROVED: verify on origin/main 07783f0: ok GET https://langgraph-demo.omelet.tech
+      -> 200; ok GET https://langgraph-demo-api.omelet.tech/healthz -> 200 (5 agents); ok 1 deployment(s) valid;
+      VERIFY_EXIT=0. LE certs (YR2) valid until 2027-03-03; port 8000 on 103.214.9.103 closed. Lead curl also 200/200.
+      Read-only Dokploy recheck (project.all, compose.one, domain.byComposeId) not done by reviewer (no Dokploy
+      creds in that run); asked of step 7 run.
     blocking: true
-    note: >
-      Prescribed vì tạo dịch vụ production và ghi secret vào Dokploy. Key Dokploy có quyền trên cả tổ chức: không
-      gọi thao tác ghi nào lên project khác. Chứng chỉ Let's Encrypt có thể mất một hai phút sau domain.create.
+    note: >-
+      @lgd-dev run #16691 deployed: Dokploy project m0WaWzeqoUHn8MEBMAJcT, compose Amq35P8URF3zf8ba-etI4, status
+      done; harness langgraph-agent-demo-harness@07783f0; verify exit 0 per dev; lead curl: web / 200, api /healthz
+      200. Review by @lgd-reviewer run #16696.
   - id: 7
     title: Smoke và e2e trên URL thật qua; báo cáo demo
     repo: langgraph-agent-demo-harness
@@ -273,11 +345,23 @@ steps:
       python3 scripts/check_env_contract.py && python3 scripts/check_deployments.py --live && grep -q -E '^- smoke:
       5/5 passed' docs/demo-report.md && grep -q -E '^- e2e: [0-9]+ passed, 0 failed' docs/demo-report.md
     difficulty: hard
-    status: pending
+    status: done
+    done_at: '2026-12-03'
+    evidence: >-
+      langgraph-agent-demo-harness@52517fe on main adds docs/demo-report.md (date 2026-12-04, app langgraph-agent-demo@cf9b723,
+      model qwen/qwen3.7-flash, '- smoke: 5/5 passed', '- e2e: 5 passed, 0 failed', cost ~0.00005 USD labelled estimate,
+      URLs per feature). No app changes needed, no extra PR. Dev @lgd-dev run #16699 (incl. read-only Dokploy recheck:
+      one project langgraph-agent-demo, compose Amq35P8URF3zf8ba-etI4 github main ./docker-compose.yml autoDeploy,
+      7 env names, 2 LE domains). Reviewer @lgd-reviewer run #16704 APPROVED and reran independently: verify (LGD_APP_DIR
+      at cf9b723) ok agent 5 vars, ok web 2 vars, ok GET https://langgraph-demo.omelet.tech -> 200, ok GET https://langgraph-demo-api.omelet.tech/healthz
+      -> 200, ok 1 deployment(s) valid, VERIFY_EXIT=0; smoke on https://langgraph-demo-api.omelet.tech: healthz
+      + 5 endpoints PASS, last=RUN_FINISHED, smoke: all passed; e2e E2E_BASE_URL=https://langgraph-demo.omelet.tech:
+      5 passed (26.9s). Nits left (non-blocking): report's e2e command lacks pnpm install + playwright install chromium;
+      tokens not recorded (cost only).
     blocking: true
-    note: >
-      Bước cuối của harness: kiểm thử ở đây là trên bản đã deploy. check_env_contract.py đọc repo app ở LGD_APP_DIR,
-      mặc định ../langgraph-agent-demo.
+    note: >-
+      @lgd-dev run #16699: smoke 5/5, e2e 5 passed 0 failed on live URLs, Dokploy read-only recheck ok, langgraph-agent-demo-harness@52517fe
+      adds docs/demo-report.md, verify exit 0 per dev. Review by @lgd-reviewer.
     acceptance: [a5, a8, a9, a10]
 seams_touched:
   - name: agui-endpoints
@@ -362,5 +446,5 @@ open_questions:
     note: Repo đang private; mở công khai cần kiểm lịch sử git không có secret (a2 đã kiểm cây hiện tại).
 hub:
   project: langgraph-agent-demo
-  revision: 1
-  digest: sha256:3617c3130bc9ebd49c0240d130750272de437d758913d68a8b98f22babc43a51
+  revision: 32
+  digest: sha256:7b4dc9bd6960aa4fc21bfd51ff571d020590d902a604eb8c6eb854244683cea1
