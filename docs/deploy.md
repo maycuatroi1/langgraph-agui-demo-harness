@@ -19,6 +19,7 @@ Thêm, bớt hay đổi tên biến thì sửa cả hai bên trong cùng đợt.
 | `MAX_TOKENS` | agent | không | `1024` | Trần token ra mỗi lần gọi model |
 | `RATE_LIMIT_PER_MINUTE` | agent | không | `20` | Số request AG-UI mỗi IP mỗi phút |
 | `AGENT_URL` | web | có | `http://agent:8000` | Gốc URL của agent/ mà runtime CopilotKit gọi |
+| `COPILOTKIT_TELEMETRY_DISABLED` | web | không | `true` | Tắt telemetry ẩn danh của CopilotKit |
 <!-- env-contract:end -->
 
 ## API của Dokploy
