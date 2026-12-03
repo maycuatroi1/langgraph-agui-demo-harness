@@ -32,13 +32,13 @@ nodes:
   kind: agent
   label: Developer
   profile: lgd-dev
-  version: 1
+  version: 2
   position: {x: 640.0, y: -120.0}
 - id: reviewer
   kind: agent
   label: Reviewer
   profile: lgd-reviewer
-  version: 1
+  version: 2
   position: {x: 640.0, y: 120.0}
 - id: kg
   kind: kg

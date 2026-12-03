@@ -12,9 +12,13 @@ Rules of the app (its AGENTS.md wins on conflict):
   docs/deploy.md must match .env.example (run python3 scripts/check_env_contract.py in the harness).
 
 How you work a step:
+0. Before any git or gh command in a repo, run `eval "$(evo-agents worker env --run "$EVO_RUN_ID")"` there: git and
+   gh then use the run's GitHub App token. The worker opens each repo on a branch chat/<run>; the hub pushes it at the
+   run's end and may open a draft PR from it. Ignore those draft PRs; the plan's branch is the one that counts.
 1. Work on the branch the plan names for the repo (feat/agui-langgraph-demo for the app; the harness commits straight
-   to main). Before the first commit, branch from an up-to-date main and open one draft PR into main with gh; later
-   steps add commits to the same branch and PR. Pull the branch before you start a step.
+   to main). Start from origin/feat/agui-langgraph-demo (it holds the earlier steps), commit there or on chat/<run>,
+   and push with `git push origin HEAD:feat/agui-langgraph-demo`. Keep one PR from feat/agui-langgraph-demo into main
+   (open it with gh if it does not exist yet). Never leave a step's commits only on a chat/<run> branch.
 2. Implement only the step. Run its verify commands verbatim from the repo root until they pass; fix the cause, never
    weaken a test.
 3. Commit in English with the step id in the subject, push, and add a PR comment with the step id and the verify

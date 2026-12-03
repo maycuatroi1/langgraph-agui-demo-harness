@@ -9,8 +9,8 @@ problem nào; Curator, cron và autonomy loop chưa bật.
 | Handle | Tên | Instruction | Giới hạn | Việc |
 |---|---|---|---|---|
 | `@lgd-lead` | Tech lead | `agents/lead.md` | project, runtime claude-code, không credential | Entry của system, chia bước, đánh dấu tiến độ |
-| `@lgd-dev` | Developer | `agents/dev.md` | project, runtime claude-code, ba secret dưới đây | Viết code, mở và merge PR, deploy Dokploy |
-| `@lgd-reviewer` | Reviewer | `agents/reviewer.md` | project, runtime claude-code, không credential | Review PR, chạy verify, kiểm URL thật |
+| `@lgd-dev` | Developer | `agents/dev.md` | project, runtime claude-code, `github-app` và ba secret dưới đây | Viết code, mở và merge PR, deploy Dokploy |
+| `@lgd-reviewer` | Reviewer | `agents/reviewer.md` | project, runtime claude-code, `github-app` | Review PR, chạy verify, kiểm URL thật |
 | `@langgraph-agent-demo-orchestrator` | Orchestrator | (hub tạo) | mặc định | Theo dõi run lỗi, treo, lặp; nhận escalate |
 | `@langgraph-agent-demo` | (agent mặc định) | (hub tạo) | mặc định | Không dùng trong system |
 
@@ -25,6 +25,10 @@ và nâng `version` của node tương ứng trong `agents/system-delivery.yaml`
 mỗi ngày. Ops tắt.
 
 Giao plan cho system: `evo-agents hub run plan agui-langgraph-demo --system delivery`.
+
+Run chỉ có token GitHub khi agent cho phép credential `github-app` (token của GitHub App của hub). Không có nó,
+`git push` và `gh` trong run báo chưa đăng nhập; worker chỉ đẩy nhánh `chat/<run>` khi run kết thúc. Lỗi này làm bước 1
+nằm trên `chat/16594` thay vì nhánh của plan; từ 2026-12-03 16:10 UTC dev và reviewer ở version 2 có `github-app`.
 
 ## Account và secret
 
