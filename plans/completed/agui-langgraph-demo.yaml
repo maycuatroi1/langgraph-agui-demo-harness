@@ -1,4 +1,4 @@
-# Mirror of evo-agents hub plan agui-langgraph-demo, revision 32. Do not edit; use evo harness step or evo-agents hub plan.
+# Mirror of evo-agents hub plan agui-langgraph-demo, revision 33. Do not edit; use evo harness step or evo-agents hub plan.
 id: agui-langgraph-demo
 goal: >
   https://langgraph-demo.omelet.tech chạy demo LangGraph trên giao thức AG-UI với giao diện CopilotKit, đủ năm tính
@@ -446,5 +446,5 @@ open_questions:
     note: Repo đang private; mở công khai cần kiểm lịch sử git không có secret (a2 đã kiểm cây hiện tại).
 hub:
   project: langgraph-agent-demo
-  revision: 32
-  digest: sha256:7b4dc9bd6960aa4fc21bfd51ff571d020590d902a604eb8c6eb854244683cea1
+  revision: 33
+  digest: sha256:5acf343ac98b545f3b9e2cf064a48729796be80121cda67202984f06927577f7

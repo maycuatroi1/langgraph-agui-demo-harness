@@ -43,8 +43,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "--app",
-        default=os.environ.get("LGD_APP_DIR") or str(HERE.parent / "langgraph-agent-demo"),
-        help="app repo checkout (default: $LGD_APP_DIR, else ../langgraph-agent-demo)",
+        default=os.environ.get("LGD_APP_DIR") or str(HERE.parent / "langgraph-agui-demo"),
+        help="app repo checkout (default: $LGD_APP_DIR, else ../langgraph-agui-demo)",
     )
     args = ap.parse_args()
     app = Path(args.app)

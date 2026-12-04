@@ -8,9 +8,10 @@ Dokploy https://dokploy.omelet.tech. Hub: https://agents.omelet.tech, project `l
 | Repo | Path | Vai trò |
 |---|---|---|
 | `langgraph-agent-demo-harness` | `.` | Bản đồ, seam, nơi deploy, chỉ dẫn và system của agent, plan. Commit thẳng `main`. |
-| `langgraph-agent-demo` | `../langgraph-agent-demo` | Code của demo: `agent/` (Python) và `web/` (Next.js). Qua nhánh và PR vào `main`; merge là deploy. |
+| `langgraph-agent-demo` | `../langgraph-agui-demo` | Code của demo: `agent/` (Python) và `web/` (Next.js). Qua nhánh và PR vào `main`; merge là deploy. |
 
-Cả hai repo private trên GitHub `maycuatroi1`.
+Hai repo public trên GitHub: https://github.com/maycuatroi1/langgraph-agui-demo-harness và
+https://github.com/maycuatroi1/langgraph-agui-demo.
 
 ## Đọc gì trước
 

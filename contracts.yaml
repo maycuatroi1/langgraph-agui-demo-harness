@@ -7,7 +7,7 @@ seams:
     consumers: [langgraph-agent-demo-harness]
     source:
       - {repo: langgraph-agent-demo, path: agent/src/demo_agent/server.py}
-    verify: "cd ../langgraph-agent-demo/agent && uv run python scripts/smoke_agui.py --base-url \"$DEMO_AGENT_URL\""
+    verify: "cd ../langgraph-agui-demo/agent && uv run python scripts/smoke_agui.py --base-url \"$DEMO_AGENT_URL\""
     notes: >-
       Mỗi graph LangGraph mở một endpoint AG-UI POST /agent/<name> (SSE, cùng quy ước với AG-UI dojo) cùng GET /healthz. web/ (CopilotKit
       runtime, LangGraphHttpAgent) và script smoke của harness gọi đúng các path này. Đổi tên agent hay path thì sửa

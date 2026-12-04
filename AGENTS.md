@@ -2,7 +2,7 @@
 
 Harness của cụm `langgraph-agent-demo`. Đọc `CLUSTER.md` trước.
 
-- Code nằm ở `../langgraph-agent-demo` (https://github.com/maycuatroi1/langgraph-agent-demo, private, nhánh `main`).
+- Code nằm ở `../langgraph-agui-demo` (https://github.com/maycuatroi1/langgraph-agui-demo, nhánh `main`).
   Repo này giữ bản đồ, seam, nơi deploy, chỉ dẫn agent và plan; không chép code của demo sang đây.
 - Code của app đi qua nhánh và PR vào `main`. `main` của app bật autoDeploy trên Dokploy: merge là deploy, nên chỉ
   merge khi `uv run pytest`, `pnpm lint` và `pnpm build` đều qua.
